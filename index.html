@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>For Life and Limb - CYOA</title>
+  <style>
+    body {
+      background: #111;
+      color: #fff;
+      font-family: monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      height: 100vh;
+      margin: 0;
+      padding: 2em;
+    }
+    h1 {
+      color: #8ef;
+      margin-bottom: 1em;
+    }
+    #log {
+      width: 90%;
+      max-width: 600px;
+      height: 300px;
+      background: #222;
+      border: 1px solid #555;
+      padding: 1em;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      margin-bottom: 1em;
+    }
+    textarea {
+      width: 90%;
+      max-width: 600px;
+      height: 80px;
+      margin-bottom: 1em;
+    }
+    button {
+      padding: 0.5em 1em;
+      background: #8ef;
+      color: #000;
+      font-weight: bold;
+      border: none;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #5cf;
+    }
+  </style>
+</head>
+<body>
+  <h1>For Life and Limb</h1>
+
+  <div id="log">
+    <strong>Remi awakens...</strong><br><br>
+    You are Remi, the last human, chained in the wolf ship's hold.<br>
+    Ohmm's radiation hums through the hull, Zoryn's bounty echoes in whispers.<br>
+    A blue flame flickers in your palm — gift or curse?<br><br>
+    <em>What do you do?</em>
+  </div>
+
+  <textarea id="input" placeholder="Type your action..."></textarea>
+  <button id="send">Send</button>
+
+  <script>
+    const input = document.getElementById("input");
+    const log = document.getElementById("log");
+    const send = document.getElementById("send");
+
+    send.addEventListener("click", async () => {
+      const text = input.value.trim();
+      if (!text) return;
+
+      log.innerHTML += `<br><br><strong>You:</strong> ${text}`;
+      input.value = "";
+
+      try {
+        const res = await fetch("/api/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt: text }),
+        });
+
+        const data = await res.json();
+        if (data.reply) {
+          log.innerHTML += `<br><br><strong>Remi’s World:</strong> ${data.reply}`;
+        } else {
+          log.innerHTML += `<br><br><em>(no response from server)</em>`;
+        }
+
+        log.scrollTop = log.scrollHeight;
+      } catch (err) {
+        log.innerHTML += `<br><br><em>Error: ${err.message}</em>`;
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+{
+  "intro": {
+    "id": "intro",
+    "text": "Mia and MonShin sit on the dock under the flickering glow of paper lanterns. It's Mardi Gras night in the bayou. From up the hill, their parents' laughter drifts through the warm air. Then — a strange rustling by the side of the house...",
+    "choices": [
+      { "text": "Check out the strange footprints by the house", "next": "footprints" },
+      { "text": "Stay on the dock and listen", "next": "dock_wait" }
+    ]
+  },
+  "footprints": {
+    "id": "footprints",
+    "text": "The footprints look small — like a child’s, but with long fingers. The mud glistens fresh. The trail winds behind the house...",
+    "choices": [
+      { "text": "Follow the prints", "next": "chase" },
+      { "text": "Run back to the dock", "next": "dock_wait" }
+    ]
+  },
+  "dock_wait": {
+    "id": "dock_wait",
+    "text": "The crickets hum louder now, and the pirogue rocks gently. MonShin whispers, 'You hear that?' It sounds like someone — or something — rooting around near the old store...",
+    "choices": [
+      { "text": "Investigate the sound", "next": "store" },
+      { "text": "Hide and stay quiet", "next": "hide" }
+    ]
+  }
+}

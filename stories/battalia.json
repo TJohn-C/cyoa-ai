@@ -1,0 +1,27 @@
+{
+  "title": "For Life and Limb: Battalia",
+  "start": "intro",
+  "nodes": {
+    "intro": {
+      "text": "The battlefield is quiet now. The smoke still curls from the trenches. You awaken, unsure who won.",
+      "choices": [
+        { "text": "Stand up and look around.", "next": "look_around" },
+        { "text": "Stay down and listen.", "next": "listen" }
+      ]
+    },
+    "look_around": {
+      "text": "You push yourself up. The horizon is a ruin of broken machines and bodies.",
+      "choices": [
+        { "text": "Call out for survivors.", "next": "call_out" },
+        { "text": "Search for your rifle.", "next": "rifle" }
+      ]
+    },
+    "listen": {
+      "text": "You stay still. There’s only the sound of flies and wind.",
+      "choices": [
+        { "text": "Stand up slowly.", "next": "look_around" },
+        { "text": "Close your eyes again.", "next": "sleep" }
+      ]
+    }
+  }
+}
