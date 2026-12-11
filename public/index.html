@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>For Life and Limb - CYOA</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background: #111;
+      color: #eee;
+      font-family: monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 0;
+      padding: 1.5em 16px;
+      min-height: 100vh;
+    }
+    h1 { color: #8ef; margin: 0 0 0.5em; }
+    .wrap { width: 100%; max-width: 640px; }
+    .setup { display: flex; gap: 0.5em; flex-wrap: wrap; margin-bottom: 1em; }
+    select, textarea, button { font-family: inherit; font-size: 1em; }
+    select { background: #222; color: #eee; border: 1px solid #555; padding: 0.4em; }
+    #log {
+      height: 50vh;
+      background: #1b1b1b;
+      border: 1px solid #555;
+      padding: 1em;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      margin-bottom: 1em;
+      line-height: 1.5;
+    }
+    .entry { margin-bottom: 1em; }
+    .player { color: #8ef; }
+    .improvised { border-left: 2px solid #a7f; padding-left: 0.6em; }
+    .note { color: #888; font-style: italic; }
+    .error { color: #f88; }
+    #choices { display: flex; flex-direction: column; gap: 0.4em; margin-bottom: 1em; }
+    #choices button { text-align: left; background: #222; color: #eee; border: 1px solid #8ef; }
+    #choices button:hover { background: #2a3a44; }
+    textarea { width: 100%; height: 70px; background: #222; color: #eee; border: 1px solid #555; padding: 0.5em; }
+    button { padding: 0.5em 1em; background: #8ef; color: #000; font-weight: bold; border: none; cursor: pointer; }
+    button:hover { background: #5cf; }
+    button:disabled { opacity: 0.5; cursor: wait; }
+    .row { display: flex; gap: 0.5em; margin-top: 0.5em; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>For Life and Limb</h1>
+
+    <div class="setup">
+      <select id="story"></select>
+      <select id="personality"></select>
+      <button id="start">Start</button>
+    </div>
+
+    <div id="log"><span class="note">Pick a story and press Start.</span></div>
+    <div id="choices"></div>
+
+    <textarea id="input" placeholder="Or type your own action..."></textarea>
+    <div class="row"><button id="send">Send</button></div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const log = $("log"), choicesEl = $("choices"), input = $("input");
+    let state = { story: null, personality: null, nodeId: null, history: [] };
+    let busy = false;
+
+    function add(text, cls) {
+      const div = document.createElement("div");
+      div.className = "entry " + (cls || "");
+      div.textContent = text; // textContent, never innerHTML: model output is untrusted
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function setBusy(b) {
+      busy = b;
+      document.querySelectorAll("button").forEach((x) => (x.disabled = b));
+    }
+
+    function showChoices(choices) {
+      choicesEl.innerHTML = "";
+      (choices || []).forEach((c) => {
+        const b = document.createElement("button");
+        b.textContent = c.text;
+        b.onclick = () => turn({ choice: c }, c.text);
+        choicesEl.appendChild(b);
+      });
+    }
+
+    async function turn(payload, playerText) {
+      if (busy) return;
+      if (playerText) {
+        add("You: " + playerText, "player");
+        state.history.push({ role: "player", text: playerText });
+      }
+      showChoices([]);
+      setBusy(true);
+      try {
+        const res = await fetch("/api/turn", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            story: state.story,
+            personality: state.personality,
+            nodeId: state.nodeId,
+            history: state.history,
+            ...payload,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || res.statusText);
+        state.nodeId = data.nodeId;
+        add(data.narration, data.source === "improvised" ? "improvised" : "");
+        state.history.push({ role: "narrator", text: data.narration });
+        state.history = state.history.slice(-24);
+        showChoices(data.choices);
+      } catch (err) {
+        add("Error: " + err.message, "error");
+      } finally {
+        setBusy(false);
+        input.focus();
+      }
+    }
+
+    $("start").onclick = () => {
+      state = { story: $("story").value, personality: $("personality").value, nodeId: null, history: [] };
+      log.innerHTML = "";
+      turn({});
+    };
+
+    $("send").onclick = () => {
+      const text = input.value.trim();
+      if (!text || !state.story) return;
+      input.value = "";
+      turn({ action: text }, text);
+    };
+
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("send").click(); }
+    });
+
+    fetch("/api/stories")
+      .then((r) => r.json())
+      .then(({ stories, personalities }) => {
+        stories.forEach((s) => $("story").add(new Option(s.title, s.id)));
+        personalities.forEach((p) => $("personality").add(new Option(p.name, p.id)));
+      })
+      .catch((err) => add("Could not load stories: " + err.message, "error"));
+  </script>
+</body>
+</html>
